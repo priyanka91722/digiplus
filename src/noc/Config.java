@@ -21,9 +21,9 @@ public final class Config {
     // R3: 1 GB = 1,000,000,000 bytes
     public static final double BYTES_PER_GB = 1_000_000_000.0;
 
-    // R4 & R5: down & incident thresholds
+    // R4 & R5: down & incident thresholds (updated from 2 to 3 per 1:30 change request)
     public static final int DOWN_AVAIL_SEC = 0;
-    public static final int INCIDENT_MIN_CONSECUTIVE = 2;
+    public static final int INCIDENT_MIN_CONSECUTIVE = 3;
     public static final boolean MERGE_OVERLAPPING_SITE_INCIDENTS = true;
 
     // R7: PRB bounds and vendor ratio correction (CHARLIE sends 0..1 ratio)

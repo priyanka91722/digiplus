@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NOC Night Shift Handover Console</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>NOC Night Shift Handover Console</h1>
+      <p class="subtitle">480 Cells &middot; 576 Intervals (2026-12-07 00:00Z &ndash; 2026-12-09 00:00Z)</p>
+    </div>
+    <div class="badges">
+      <span id="handover-badge" class="badge badge-ref">REF: --</span>
+      <span id="change-badge" class="badge badge-change">Rule: --</span>
+      <span id="perf-badge" class="badge badge-perf">Pipeline: --</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="kpi-grid" id="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Clean Readings (R1)</div>
+        <div class="kpi-value" id="kpi-clean">--</div>
+        <div class="kpi-sub" id="kpi-dups">-- duplicates dropped</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total Traffic (R3)</div>
+        <div class="kpi-value" id="kpi-traffic">--</div>
+        <div class="kpi-sub">48h downlink volume (1 GB = 10^9 B)</div>
+      </div>
+      <div class="kpi-card kpi-alert">
+        <div class="kpi-label">Unplanned Incidents (R4-R6)</div>
+        <div class="kpi-value" id="kpi-unplanned">--</div>
+        <div class="kpi-sub" id="kpi-planned">-- planned / -- total</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Mean PRB Utilisation (R7)</div>
+        <div class="kpi-value" id="kpi-prb">--</div>
+        <div class="kpi-sub" id="kpi-prb-count">-- valid readings</div>
+      </div>
+      <div class="kpi-card kpi-warn">
+        <div class="kpi-label">Sleeping Cell Suspects (Day 2)</div>
+        <div class="kpi-value" id="kpi-sleeping">--</div>
+        <div class="kpi-sub" id="kpi-sleeping-list">--</div>
+      </div>
+    </section>
+
+    <section class="summary-strip">
+      <div class="panel">
+        <div class="panel-header compact">
+          <div>
+            <h2>Cluster Health (Click to Filter Map)</h2>
+            <p class="panel-desc">Outage incidents and Day 2 sleeping suspects per cluster.</p>
+          </div>
+        </div>
+        <div id="cluster-chips" class="cluster-chips"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header compact">
+          <div>
+            <h2>Vendor Breakdown (R7 Audit)</h2>
+            <p class="panel-desc">CHARLIE normalised from 0..1 ratio to 0..100%.</p>
+          </div>
+        </div>
+        <div id="vendor-cards" class="vendor-grid"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>480-Cell Timeline Map (48 Hours &times; 5-Min Intervals)</h2>
+          <p class="panel-desc">
+            <span id="grid-count-badge">Showing -- / -- cells</span> &middot; Click any row to inspect Day 1 vs Day 2 traffic.
+          </p>
+        </div>
+        <div class="controls">
+          <input type="text" id="cell-search" placeholder="Search cell or site (e.g. MH2687)" />
+          <select id="cluster-filter">
+            <option value="ALL">All Clusters</option>
+          </select>
+          <select id="vendor-filter">
+            <option value="ALL">All Vendors</option>
+            <option value="ALPHA">ALPHA</option>
+            <option value="BRAVO">BRAVO</option>
+            <option value="CHARLIE">CHARLIE</option>
+          </select>
+          <select id="anomaly-filter">
+            <option value="ALL">All Cells (480)</option>
+            <option value="ANOMALY">Down / Sleeping / Decomm Only</option>
+          </select>
+        </div>
+      </div>
+      <div class="legend">
+        <span><i class="dot dot-a"></i>Available</span>
+        <span><i class="dot dot-d"></i>Down (avail_sec=0)</span>
+        <span><i class="dot dot-s"></i>Sleeping (Day 2 zero traffic)</span>
+        <span><i class="dot dot-p"></i>Partial (&lt;300s)</span>
+        <span><i class="dot dot-m"></i>Missing row</span>
+        <span><i class="dot dot-x"></i>Decommissioned</span>
+        <span class="day2-note">| Vertical line = Day 2 start (interval 288)</span>
+      </div>
+      <div class="time-axis">
+        <span>Dec 7 00:00Z</span>
+        <span>Dec 7 12:00Z</span>
+        <span class="axis-day2">Dec 8 00:00Z (Day 2)</span>
+        <span>Dec 8 12:00Z</span>
+        <span>Dec 9 00:00Z</span>
+      </div>
+      <div class="map-wrap">
+        <canvas id="grid-canvas" width="1152" height="480"></canvas>
+        <div id="grid-tooltip" class="tooltip hidden"></div>
+      </div>
+      <div id="cell-inspector" class="cell-inspector hidden">
+        <div class="inspector-header">
+          <strong id="inspector-title">Cell Detail</strong>
+          <button id="inspector-close" type="button">Close</button>
+        </div>
+        <canvas id="inspector-chart" width="900" height="150"></canvas>
+      </div>
+    </section>
+
+    <section class="two-col">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Sleeping-Cell Suspects &amp; Evidence (Day 2)</h2>
+            <p class="panel-desc">Available (avail_sec=300) with zero traffic during hours busy on Day 1.</p>
+          </div>
+        </div>
+        <div id="sleeping-cards" class="sleeping-list"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Site Incidents (R4&ndash;R6)</h2>
+            <p class="panel-desc" id="inc-rule-desc">Consecutive down intervals, overlapping site outages merged.</p>
+          </div>
+          <div class="controls">
+            <select id="inc-filter">
+              <option value="ALL" selected>All Incidents</option>
+              <option value="UNPLANNED">Unplanned Only</option>
+              <option value="PLANNED">Planned Only</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Site</th>
+                <th>Cluster</th>
+                <th>Cells</th>
+                <th>Start (UTC)</th>
+                <th>Duration</th>
+                <th>Type</th>
+              </tr>
+            </thead>
+            <tbody id="incidents-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="two-col">
+      <div class="panel">
+        <div class="panel-header compact">
+          <div>
+            <h2>Approved Maintenance Windows (10 Tickets)</h2>
+            <p class="panel-desc">Approved does not guarantee work happened (UTC converted from IST).</p>
+          </div>
+        </div>
+        <div class="table-scroll short-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Ticket</th>
+                <th>Site</th>
+                <th>Activity</th>
+                <th>Window (UTC)</th>
+                <th>Outcome</th>
+              </tr>
+            </thead>
+            <tbody id="maint-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header compact">
+          <div>
+            <h2>Shift Handover Brief</h2>
+            <p class="panel-desc">Auto-generated summary for the incoming operations shift.</p>
+          </div>
+        </div>
+        <ul id="handover-brief" class="brief-list"></ul>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
