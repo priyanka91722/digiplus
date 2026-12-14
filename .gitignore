@@ -1,0 +1,6 @@
+out/
+*.class
+data/
+*.csv
+output/
+.DS_Store
