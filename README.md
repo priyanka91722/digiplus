@@ -6,21 +6,21 @@ Zero-dependency Java 17 streaming pipeline, anomaly detector, JSON API (`"handov
 
 ## How to Run
 
-Place `kpi_5min.csv`, `cells.csv`, and `maintenance.csv` in `data/` (note `cells.csv` and `maintenance.csv` are already in `data/`).
+Place `kpi_5min.csv`, `cells.csv`, `maintenance.csv`, and (for the 1:30 change request) `kpi_late.csv` in `data/`.
 
 1. **Compile:**
    ```powershell
    javac -d out src/noc/*.java
    ```
-2. **Run unit tests (R1-R7 + `NOC-5845` API contract):**
+2. **Run unit tests (R1-R7 + incremental late feed + `NOC-5845` API contract):**
    ```powershell
    java -cp out noc.Tests
    ```
 3. **Run pipeline & start the Operations Console (no login):**
    ```powershell
-   java -cp out noc.Main --data data --workers 4 --serve --port 8080
+   java -cp out noc.Main --data data --workers 4 --serve --port 8090
    ```
-   Then open `http://127.0.0.1:8080` in a browser.
+   Then open `http://127.0.0.1:8090` in a browser. (`Main` automatically applies `data/kpi_late.csv` incrementally via `Pipeline.applyLateFeed` without re-reading `kpi_5min.csv`, and uses `Config.INCIDENT_MIN_CONSECUTIVE = 3`.)
 4. **Run the 1- vs 4-worker streaming benchmark:**
    ```powershell
    java -cp out noc.Main --data data --benchmark
